@@ -55,19 +55,24 @@ Deepfake-Detector-TL/
 ├── README.md
 ├── Contributing.md
 ├── requirements.txt
+├── app.py                            # Week 2 Streamlit web app (image deepfake detector)
 ├── docs/
-│   └── week1_fundamentals.md         # Beginner guide: pixels, tensors, CNNs, ViTs & transfer learning
+│   ├── week1_fundamentals.md         # Beginner guide: pixels, tensors, CNNs, ViTs & transfer learning
+│   └── week2_pretrained_models.md    # Beginner guide: Hugging Face Hub, logits, softmax & inference
 ├── notebooks/
 │   └── week1_foundations.ipynb       # Interactive Jupyter/Colab notebook for Week 1
 ├── src/
 │   ├── __init__.py
-│   ├── image_processing.py           # OpenCV loading, BGR->RGB, resize, crop, PyTorch tensor
-│   ├── video_processing.py           # Video frame sampling (time interval or frame step) & grid view
-│   ├── face_detector.py              # MediaPipe BlazeFace FaceDetector, bbox drawing & face cropping
-│   └── week1_pipeline.py             # End-to-end Week 1 image & video face extraction CLI
+│   ├── image_processing.py           # Week 1: OpenCV loading, BGR->RGB, resize, crop, tensor
+│   ├── video_processing.py           # Week 1: Video frame sampling (time interval or frame step)
+│   ├── face_detector.py              # Week 1: MediaPipe BlazeFace FaceDetector & face cropping
+│   ├── week1_pipeline.py             # Week 1: End-to-end image & video face extraction CLI
+│   ├── deepfake_classifier.py        # Week 2: Hugging Face ViT classifier wrapper (logits -> softmax)
+│   └── image_pipeline.py             # Week 2: Face extraction + classification pipeline & CLI
 └── samples/
     ├── inputs/                       # Public test images & generated test video
-    └── week1_outputs/                # Sample Week 1 outputs, annotated frames & cropped faces
+    ├── week1_outputs/                # Sample Week 1 outputs, annotated frames & cropped faces
+    └── week2_outputs/                # Sample Week 2 annotated predictions
 ```
 
 ---
@@ -129,10 +134,41 @@ python -m src.week1_pipeline \
 
 ---
 
+## 🤖 Week 2 — Pre-Trained Model & Streamlit Web App
+
+### Pre-Trained Model Choice
+- **Primary Model:** [`prithivMLmods/Deep-Fake-Detector-v2-Model`](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model)
+  - **Architecture:** Vision Transformer (`google/vit-base-patch16-224-in21k`, `ViTForImageClassification`)
+  - **Input:** `224 × 224` RGB face crop, normalized with mean `[0.5, 0.5, 0.5]` and std `[0.5, 0.5, 0.5]` via `AutoImageProcessor`
+  - **Labels (`id2label`):** `0: Realism`, `1: Deepfake` (mapped to **Real** and **AI-Manipulated**)
+- **Secondary Comparison Model (Selectable in UI):** [`dima806/deepfake_vs_real_image_detection`](https://huggingface.co/dima806/deepfake_vs_real_image_detection) (`0: Real`, `1: Fake`). Its model card notes concept drift on newer generators.
+
+### Run Week 2 CLI & Streamlit App
+
+```bash
+# Run CLI inference on an image
+python -m src.image_pipeline --image samples/inputs/sample_portrait.jpg --save-annotated samples/week2_outputs/sample_portrait_pred.jpg
+
+# Launch the interactive Streamlit web app
+streamlit run app.py
+```
+
+### Week 2 Test Observations
+- **Single Face (`sample_portrait.jpg`):** MediaPipe detected 1 face (`92.19%`). `Deep-Fake-Detector-v2-Model` predicted `Real: 46.80%` / `AI-Manipulated: 53.20%` (a borderline false positive), while `dima806/deepfake_vs_real_image_detection` predicted `Real: 0.18%` / `Fake: 99.82%`.
+- **Multi-Face (`multi_face_sample.jpg`):** Detected 2 faces independently (`89.64%` and `85.71%`), scoring Face 1 as `Real (60.57%)` and Face 2 as `AI-Manipulated (55.74%)`.
+- **No-Face & Invalid Files (`no_face_sample.jpg`):** Cleanly returned `No Face Detected` without crashing, and `load_image_from_bytes()` rejects corrupted/non-image uploads gracefully.
+- **Takeaway:** A handful of samples is not enough to claim high accuracy — pre-trained detectors are sensitive to tight face cropping, studio lighting/smoothing, and training-data domain shift, which we will systematically evaluate on benchmark datasets in Week 3.
+
+| Single Portrait Prediction | Multi-Face Prediction |
+| :---: | :---: |
+| ![Single Portrait Prediction](samples/week2_outputs/sample_portrait_pred.jpg) | ![Multi-Face Prediction](samples/week2_outputs/multi_face_pred.jpg) |
+
+---
+
 ## 📅 Progress Tracker
 
 - [x] **Step 0:** Fork repository, set up branch `feature/25113090-NamanMeel`, and submit initial `README.md` PR ([#119](https://github.com/priyanshi-717/Deepfake-Detector-TL/pull/119))
 - [x] **Week 1:** Foundations, image/video processing & MediaPipe face extraction pipeline
-- [ ] **Week 2:** Pre-trained Hugging Face deepfake classifier & Streamlit image detection MVP
+- [x] **Week 2:** Pre-trained Hugging Face deepfake classifier & Streamlit image detection MVP
 - [ ] **Week 3:** Video deepfake detection, score aggregation, benchmark evaluation & model comparison
 - [ ] **Week 4:** UI polish, deployment & demo

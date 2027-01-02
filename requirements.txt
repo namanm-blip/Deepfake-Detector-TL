@@ -1,4 +1,4 @@
-# Week 1 Dependencies — Foundations & Face Extraction
+# Week 1 & Week 2 Dependencies
 opencv-python>=4.9.0
 numpy>=1.26.0
 torch>=2.2.0
@@ -6,3 +6,6 @@ torchvision>=0.17.0
 mediapipe>=0.10.14
 matplotlib>=3.8.0
 pillow>=10.0.0
+transformers>=4.45.0
+huggingface_hub>=0.25.0
+streamlit>=1.38.0
